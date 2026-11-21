@@ -42,6 +42,7 @@ public class ClaimCodeServiceTest {
         // Act
         String code = service.reserve("hello", Duration.ofMinutes(15));
         // Assert, using all plain values
+        // verify(...) (Mockito) "Did my code call this method on a mock, with these arguments?"
         verify(valueOperations, times(1)).setIfAbsent("file:" + code, "hello", Duration.ofMinutes(15));
         assertEquals(4, code.length());
     }

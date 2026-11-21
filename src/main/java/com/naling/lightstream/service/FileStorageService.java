@@ -34,7 +34,7 @@ public class FileStorageService {
         }
     }
 
-    public void upload(MultipartFile file){ // browser -> multipart request -> Spring ──MultipartFile
+    public String upload(MultipartFile file){ // browser -> multipart request -> Spring ──MultipartFile
         String objKey = UUID.randomUUID().toString();
 
         try (InputStream in = file.getInputStream()){
@@ -45,6 +45,8 @@ public class FileStorageService {
         } catch (IOException e){
             throw new UncheckedIOException("Could not read the uploaded file", e);
         }
+
+        return objKey;
 
     }
 

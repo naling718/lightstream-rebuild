@@ -45,9 +45,7 @@ public class FileStorageService {
         } catch (IOException e){
             throw new UncheckedIOException("Could not read the uploaded file", e);
         }
-
         return objKey;
-
     }
 
     public void delete(String objKey){

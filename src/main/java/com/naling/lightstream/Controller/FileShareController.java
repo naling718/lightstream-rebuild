@@ -3,7 +3,7 @@ package com.naling.lightstream.Controller;
 import com.naling.lightstream.exception.ClaimNotFoundException;
 import com.naling.lightstream.exception.EmptyFileException;
 import com.naling.lightstream.model.FileMetadata;
-import com.naling.lightstream.model.ShareResponse;
+import com.naling.lightstream.dto.ShareResponse;
 import com.naling.lightstream.service.FileShareService;
 import com.naling.lightstream.service.FileStorageService;
 import org.springframework.http.HttpStatus;

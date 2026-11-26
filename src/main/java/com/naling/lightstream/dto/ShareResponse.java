@@ -1,4 +1,4 @@
-package com.naling.lightstream.model;
+package com.naling.lightstream.dto;
 
 public record ShareResponse(String claimCode) {
 }

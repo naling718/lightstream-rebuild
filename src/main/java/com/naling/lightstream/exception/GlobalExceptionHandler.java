@@ -1,0 +1,55 @@
+package com.naling.lightstream.exception;
+
+import com.naling.lightstream.dto.ApiError;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.ErrorResponse;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    @ExceptionHandler(ClaimNotFoundException.class)
+    public ResponseEntity<ApiError> handleClaimNotFound(ClaimNotFoundException ex){
+        ApiError body = new ApiError(404, "Not Found", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(body);
+    }
+
+    @ExceptionHandler(EmptyFileException.class)
+    public ResponseEntity<ApiError> handleFileEmpty(EmptyFileException ex){
+        ApiError body = new ApiError(400, "Bad Request", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ApiError> handleTooLarge(MaxUploadSizeExceededException ex){
+        ApiError body = new ApiError(413, "Content Too Large", "File must be at most 50MB");
+        return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE).body(body);
+    }
+
+    @ExceptionHandler(MultipartException.class)
+    public ResponseEntity<ApiError> handBadMultipart(MultipartException ex){
+        ApiError body = new ApiError(400, "Bad Request", "Request must be multipart/form-data with a 'file' part");
+        return ResponseEntity.status((HttpStatus.BAD_REQUEST)).body(body);
+
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ApiError> handleUnexpected(Exception ex){
+        if (ex instanceof ErrorResponse errorResponse){
+            HttpStatusCode status = errorResponse.getStatusCode();
+            ApiError body = new ApiError(status.value(), "Request Error", ex.getMessage());
+            return ResponseEntity.status(status).body(body);
+        }
+        log.error("Unexpected error", ex);
+        ApiError body = new ApiError(500, "Internal Server Error", "Unexpected error");
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(body);
+    }
+}

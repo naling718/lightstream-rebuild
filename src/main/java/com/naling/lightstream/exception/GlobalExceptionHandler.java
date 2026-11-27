@@ -3,6 +3,8 @@ package com.naling.lightstream.exception;
 import com.naling.lightstream.dto.ApiError;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.QueryTimeoutException;
+import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
@@ -11,6 +13,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartException;
+import software.amazon.awssdk.core.exception.SdkClientException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -30,7 +33,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ApiError> handleTooLarge(MaxUploadSizeExceededException ex){
-        ApiError body = new ApiError(413, "Content Too Large", "File must be at most 50MB");
+        ApiError body = new ApiError(413, "Content Too Large", "File must be at most 50 MB");
         return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE).body(body);
     }
 
@@ -51,5 +54,17 @@ public class GlobalExceptionHandler {
         log.error("Unexpected error", ex);
         ApiError body = new ApiError(500, "Internal Server Error", "Unexpected error");
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(body);
+    }
+
+    @ExceptionHandler(RateLimitExceededException.class)
+    public ResponseEntity<ApiError> handlerRateLimit(RateLimitExceededException ex){
+        ApiError body = new ApiError(429, "Too Many Requests", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(body);
+    }
+
+    @ExceptionHandler({RedisConnectionFailureException.class, QueryTimeoutException.class, SdkClientException.class})
+    public ResponseEntity<ApiError> handleRedisDown(Exception ex){
+        ApiError body = new ApiError(503, "Service Unavailable", "Storage is temporarily unavailable");
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(body);
     }
 }

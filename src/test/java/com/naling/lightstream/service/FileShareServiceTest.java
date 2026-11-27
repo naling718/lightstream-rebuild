@@ -39,7 +39,7 @@ public class FileShareServiceTest {
     @Test
     void shareUploadsAndReservesCode(){
         // Arrange
-        MultipartFile file = new MockMultipartFile("file", "hell0.txt", "text/plain", "hello".getBytes());
+        MultipartFile file = new MockMultipartFile("file", "hello.txt", "text/plain", "hello".getBytes());
         when(fileStorageService.upload(file)).thenReturn("obj-1");
         when(claimCodeService.reserve(anyString(), eq(Duration.ofMinutes(15)))).thenReturn("AB3K");
 
@@ -109,12 +109,4 @@ public class FileShareServiceTest {
         // Assert
         assertNull(resFile);
     }
-
-
-
-
-
-
-
-
 }

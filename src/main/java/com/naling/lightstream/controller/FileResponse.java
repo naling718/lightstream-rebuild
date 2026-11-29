@@ -1,4 +1,4 @@
-package com.naling.lightstream.Controller;
+package com.naling.lightstream.controller;
 
 import com.naling.lightstream.model.FileMetadata;
 import com.naling.lightstream.service.FileStorageService;

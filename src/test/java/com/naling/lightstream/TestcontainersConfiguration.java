@@ -5,6 +5,7 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.springframework.context.annotation.Bean;
 import org.springframework.test.context.DynamicPropertyRegistrar;
 import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfiguration {
@@ -15,7 +16,7 @@ public class TestcontainersConfiguration {
         return new GenericContainer<>("redis:7").withExposedPorts(6379);
     }
 
-    //RustFS service
+    // RustFS service
     @Bean
     GenericContainer<?> storageContainer(){
         return new GenericContainer<>("rustfs/rustfs:1.0.4")
@@ -29,5 +30,10 @@ public class TestcontainersConfiguration {
                 () -> "http://" + storageContainer.getHost() + ":" + storageContainer.getMappedPort(9000));
     }
 
-
+    // Postgres
+    @Bean
+    @ServiceConnection
+    PostgreSQLContainer postgreSQLContainer(){
+        return new PostgreSQLContainer("postgres:17");
+    }
 }

@@ -1,6 +1,5 @@
 package com.naling.lightstream.controller;
 
-import com.naling.lightstream.Controller.FileShareController;
 import com.naling.lightstream.model.FileMetadata;
 import com.naling.lightstream.service.FileShareService;
 import com.naling.lightstream.service.FileStorageService;
@@ -154,5 +153,4 @@ public class FileShareControllerTest {
                 .andExpect(jsonPath("$.message").value("Too many requests"));
         verify(fileShareService, never()).claim(anyString());
     }
-
 }

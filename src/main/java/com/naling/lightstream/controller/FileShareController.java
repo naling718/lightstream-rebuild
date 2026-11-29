@@ -1,4 +1,4 @@
-package com.naling.lightstream.Controller;
+package com.naling.lightstream.controller;
 
 import com.naling.lightstream.exception.ClaimNotFoundException;
 import com.naling.lightstream.exception.EmptyFileException;

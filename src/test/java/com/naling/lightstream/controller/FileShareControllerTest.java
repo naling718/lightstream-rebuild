@@ -1,5 +1,6 @@
 package com.naling.lightstream.controller;
 
+import com.naling.lightstream.config.SecurityConfig;
 import com.naling.lightstream.model.FileMetadata;
 import com.naling.lightstream.service.FileShareService;
 import com.naling.lightstream.service.FileStorageService;
@@ -7,6 +8,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.dao.QueryTimeoutException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
@@ -26,10 +28,12 @@ import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(FileShareController.class)
+@Import(SecurityConfig.class)
 public class FileShareControllerTest {
 
     @Autowired
@@ -61,7 +65,7 @@ public class FileShareControllerTest {
         // Act and Assert
         mockMvc.perform(
                 // Act
-                multipart("/api/v1/file/share").file(file)) // a post with multipart/form-data
+                multipart("/api/v1/file/share").file(file).with(user("alice"))) // a post with multipart/form-data
                 // Assert
                         .andExpect(status().isCreated())
                         .andExpect(jsonPath("$.claimCode").value("AB3K"));
@@ -71,14 +75,14 @@ public class FileShareControllerTest {
     void emptyFileReturns400() throws Exception{
         // Arrange
         MockMultipartFile file = new MockMultipartFile("file", "empty.txt", "text/plain", new byte[0]);
-        mockMvc.perform(multipart("/api/v1/file/share").file(file))
+        mockMvc.perform(multipart("/api/v1/file/share").file(file).with(user("alice")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("File must not be empty"));
     }
 
     @Test
     void jsonBodyReturns400() throws Exception{
-        mockMvc.perform(post("/api/v1/file/share")
+        mockMvc.perform(post("/api/v1/file/share").with(user("alice"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"test\":\"hello\"}"))
                 .andExpect(status().isBadRequest())
@@ -89,7 +93,7 @@ public class FileShareControllerTest {
     @Test
     void wrongPartNameReturns400() throws Exception{
         MockMultipartFile file = new MockMultipartFile("document", "empty.txt", "text/plain", "hello".getBytes());
-        mockMvc.perform(multipart("/api/v1/file/share"))
+        mockMvc.perform(multipart("/api/v1/file/share").file(file).with(user("alice")))
                 .andExpect(status().isBadRequest());
         verify(fileShareService, never()).share(any(), any());
     }
@@ -100,7 +104,7 @@ public class FileShareControllerTest {
         MockMultipartFile file = new MockMultipartFile("file", "hello.txt", "text/plain", "x".getBytes());
         when(fileShareService.share(any(), any())).thenThrow(new MaxUploadSizeExceededException(50 * 1024 * 1024));
         // Act and Assert
-        mockMvc.perform(multipart("/api/v1/file/share").file(file))
+        mockMvc.perform(multipart("/api/v1/file/share").file(file).with(user("alice")))
                 .andExpect(status().isContentTooLarge())
                 .andExpect(jsonPath("$.message").value("File must be at most 50 MB"));
     }
@@ -110,7 +114,7 @@ public class FileShareControllerTest {
         MockMultipartFile file = new MockMultipartFile("file", "hello.txt", "text/plain", "hello".getBytes());
         when(fileShareService.share(any(), any())).thenThrow(new QueryTimeoutException("timeout"));
 
-        mockMvc.perform(multipart("/api/v1/file/share").file(file))
+        mockMvc.perform(multipart("/api/v1/file/share").file(file).with(user("alice")))
                 .andExpect(status().isServiceUnavailable());
     }
 
@@ -152,5 +156,15 @@ public class FileShareControllerTest {
                 .andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.message").value("Too many requests"));
         verify(fileShareService, never()).claim(anyString());
+    }
+
+    @Test
+    void shareWithoutLoginReturns402() throws Exception{
+        MockMultipartFile file = new MockMultipartFile("file", "hello.txt", "text/plain", "hello".getBytes());
+
+        mockMvc.perform(multipart("/api/v1/file/share").file(file))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value("Login required"));
+        verify(fileShareService, never()).share(any(), any());
     }
 }

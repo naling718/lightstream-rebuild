@@ -85,7 +85,7 @@ public class AuthServiceTest {
 
     @Test
     void authenticateReturnsUserForCorrectPassword(){
-        User user = new User("alice@example.com", "hashed");
+        User user = new User("alice@example.com", "hashed123");
         when(userRepository.findByEmail("alice@example.com")).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("password123", "hashed123")).thenReturn(true);
 
@@ -94,7 +94,7 @@ public class AuthServiceTest {
 
     @Test
     void authenticateRejectWrongPassword(){
-        User user = new User("alice@example.com", "hashed");
+        User user = new User("alice@example.com", "hashed123");
         when(userRepository.findByEmail("alice@example.com")).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("wrongpassword", "hashed123")).thenReturn(false);
 

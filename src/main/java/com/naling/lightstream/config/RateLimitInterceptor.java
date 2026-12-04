@@ -5,7 +5,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.web.servlet.HandlerInterceptor;
-import org.springframework.web.servlet.HttpServletBean;
 
 import java.time.Duration;
 
@@ -25,7 +24,11 @@ public class RateLimitInterceptor implements HandlerInterceptor {
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler){
-        String key = this.keyPrefix + request.getRemoteAddr();
+        String client = request.getUserPrincipal() != null
+                ? "user:" + request.getUserPrincipal().getName()
+                : request.getRemoteAddr();
+
+        String key = this.keyPrefix + client;
         Long count = redisTemplate.opsForValue().increment(key);
         // starts the window only on the first request.
         if (count != null && count == 1){

@@ -1,6 +1,8 @@
 package com.naling.lightstream.config;
 
 import com.naling.lightstream.dto.ApiError;
+import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.MediaType;
@@ -8,12 +10,34 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import tools.jackson.databind.ObjectMapper;
 
+import javax.crypto.SecretKey;
+import javax.crypto.spec.SecretKeySpec;
+import java.util.Base64;
+
 @Configuration
 public class SecurityConfig {
+
+    @Bean
+    SecretKey jwtSecretKey(@Value("${lightstream.jwt.secret}") String secret){
+        //turns the base64 text back into the 32 raw bytes, using the algo wraps the byte
+        return new SecretKeySpec(Base64.getDecoder().decode(secret), "HmacSHA256");
+    }
+
+    @Bean
+    // The encoder, used at login
+    JwtEncoder jwtEncoder(SecretKey key){return new NimbusJwtEncoder(new ImmutableSecret<>(key)); }
+
+    @Bean
+    // The decoder, used on every request
+    JwtDecoder jwtDecoder(SecretKey key){return NimbusJwtDecoder.withSecretKey(key).build();}
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, AuthenticationEntryPoint entryPoint) throws Exception{
@@ -22,10 +46,13 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/v1/auth/register").permitAll()
+                        .requestMatchers("/api/v1/auth/register", "/api/v1/auth/login").permitAll()
                         .requestMatchers("/api/v1/file/claim/*").permitAll()
                         .requestMatchers("/error").permitAll()
                         .anyRequest().authenticated())
+                .oauth2ResourceServer(oauth2 ->oauth2
+                        .jwt(jwt -> {})
+                        .authenticationEntryPoint(entryPoint))
                 // when someone who isn't logged in hits a protected endpoint: send them to entryPoint, it's before reaching controller
                 .exceptionHandling(exceptions -> exceptions.authenticationEntryPoint(entryPoint));
         return http.build();

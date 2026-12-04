@@ -13,6 +13,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import software.amazon.awssdk.services.s3.S3Client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -38,7 +39,7 @@ public class ShareFlowIntegrationTest {
         MockMultipartFile file = new MockMultipartFile("file", "hello.txt", "text/plain", "hello".getBytes());
 
         // Share Act and Assert
-        MvcResult shared = mockMvc.perform(multipart("/api/v1/file/share").file(file).with(user("alice")))
+        MvcResult shared = mockMvc.perform(multipart("/api/v1/file/share").file(file).with(jwt().jwt(token -> token.subject("1"))))
                 .andExpect(status().isCreated())
                 .andReturn();
         String code = JsonPath.read(shared.getResponse().getContentAsString(), "$.claimCode");

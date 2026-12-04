@@ -16,7 +16,9 @@ public class WebConfig implements WebMvcConfigurer {
     }
 
     public void addInterceptors(InterceptorRegistry registry){
-        registry.addInterceptor(new RateLimitInterceptor(redisTemplate, "ratelimit", 10, Duration.ofMinutes(5)))
+        registry.addInterceptor(new RateLimitInterceptor(redisTemplate, "ratelimit:", 10, Duration.ofMinutes(5)))
                 .addPathPatterns("/api/v1/file/claim/**");
+        registry.addInterceptor(new RateLimitInterceptor(redisTemplate, "ratelimit:login:", 10, Duration.ofMinutes(5)))
+                .addPathPatterns("/api/v1/auth/login");
     }
 }

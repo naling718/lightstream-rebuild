@@ -28,6 +28,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -65,7 +66,7 @@ public class FileShareControllerTest {
         // Act and Assert
         mockMvc.perform(
                 // Act
-                multipart("/api/v1/file/share").file(file).with(user("alice"))) // a post with multipart/form-data
+                multipart("/api/v1/file/share").file(file).with(jwt().jwt(token -> token.subject("1")))) // a post with multipart/form-data
                 // Assert
                         .andExpect(status().isCreated())
                         .andExpect(jsonPath("$.claimCode").value("AB3K"));
@@ -75,14 +76,14 @@ public class FileShareControllerTest {
     void emptyFileReturns400() throws Exception{
         // Arrange
         MockMultipartFile file = new MockMultipartFile("file", "empty.txt", "text/plain", new byte[0]);
-        mockMvc.perform(multipart("/api/v1/file/share").file(file).with(user("alice")))
+        mockMvc.perform(multipart("/api/v1/file/share").file(file).with(jwt().jwt(token -> token.subject("1"))))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("File must not be empty"));
     }
 
     @Test
     void jsonBodyReturns400() throws Exception{
-        mockMvc.perform(post("/api/v1/file/share").with(user("alice"))
+        mockMvc.perform(post("/api/v1/file/share").with(jwt().jwt(token -> token.subject("1")))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"test\":\"hello\"}"))
                 .andExpect(status().isBadRequest())
@@ -93,7 +94,7 @@ public class FileShareControllerTest {
     @Test
     void wrongPartNameReturns400() throws Exception{
         MockMultipartFile file = new MockMultipartFile("document", "empty.txt", "text/plain", "hello".getBytes());
-        mockMvc.perform(multipart("/api/v1/file/share").file(file).with(user("alice")))
+        mockMvc.perform(multipart("/api/v1/file/share").file(file).with(jwt().jwt(token -> token.subject("1"))))
                 .andExpect(status().isBadRequest());
         verify(fileShareService, never()).share(any(), any());
     }
@@ -104,7 +105,7 @@ public class FileShareControllerTest {
         MockMultipartFile file = new MockMultipartFile("file", "hello.txt", "text/plain", "x".getBytes());
         when(fileShareService.share(any(), any())).thenThrow(new MaxUploadSizeExceededException(50 * 1024 * 1024));
         // Act and Assert
-        mockMvc.perform(multipart("/api/v1/file/share").file(file).with(user("alice")))
+        mockMvc.perform(multipart("/api/v1/file/share").file(file).with(jwt().jwt(token -> token.subject("1"))))
                 .andExpect(status().isContentTooLarge())
                 .andExpect(jsonPath("$.message").value("File must be at most 50 MB"));
     }
@@ -114,7 +115,7 @@ public class FileShareControllerTest {
         MockMultipartFile file = new MockMultipartFile("file", "hello.txt", "text/plain", "hello".getBytes());
         when(fileShareService.share(any(), any())).thenThrow(new QueryTimeoutException("timeout"));
 
-        mockMvc.perform(multipart("/api/v1/file/share").file(file).with(user("alice")))
+        mockMvc.perform(multipart("/api/v1/file/share").file(file).with(jwt().jwt(token -> token.subject("1"))))
                 .andExpect(status().isServiceUnavailable());
     }
 
